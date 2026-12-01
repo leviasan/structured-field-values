@@ -70,6 +70,8 @@ If a field arrives as several header lines, join them with `", "` before parsing
 ### Inspecting values
 
 ```csharp
+SfDictionary dict = StructuredFieldParser.ParseDictionary("a=1, b;x=2, c=(1 2)");
+
 foreach (var (key, member) in dict)
 {
     switch (member)
@@ -88,7 +90,7 @@ foreach (var (key, member) in dict)
 
 Bare items convert implicitly to an `SfItem` without parameters, so the `new SfItem(...)` wrapper can be omitted.
 This works for every concrete bare item: `SfBareInteger`, `SfBareDecimal`, `SfBareString`, `SfBareToken`, `SfBareByteSequence`, `SfBareBoolean`, `SfBareDate` and `SfBareDisplayString`.
-Bare items also convert to their underlying values implicitly (`long value = new SfBareInteger(1);`). The opposite direction is explicit because the value is validated.
+Bare items also convert to their underlying values implicitly (`long value = new SfBareInteger(1);`), except `SfBareDate` to `DateTimeOffset`, which is explicit because it can throw. The opposite direction is explicit because the value is validated (`var number = (SfBareInteger)42L;`), except `bool` to `SfBareBoolean`, which is implicit.
 
 ```csharp
 SfDictionary dict = new(
