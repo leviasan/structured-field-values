@@ -14,7 +14,7 @@ RFC 9651 adds two types to RFC 8941: **Date** and **Display String**. Both are s
 ## Installation
 
 ```powershell
-dotnet add package Leviasan.StructuredFieldValues
+dotnet add package Leviasan.StructuredFieldValues --version 1.1.0
 ```
 
 ## Data model
