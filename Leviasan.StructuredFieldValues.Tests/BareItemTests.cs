@@ -141,6 +141,19 @@ namespace Leviasan.StructuredFieldValues.Tests
         }
 
         [Fact]
+        public void EqualityOperators_WithNullOperands()
+        {
+            SfBareItem? none = null;
+            SfBareItem item = new SfBareInteger(1);
+            Assert.True(none == null);
+            Assert.False(none != null);
+            Assert.False(none == item);
+            Assert.True(none != item);
+            Assert.False(item == none);
+            Assert.True(item != none);
+        }
+
+        [Fact]
         public void Kind_IsReported()
         {
             Assert.Equal(SfBareItemKind.Integer, new SfBareInteger(1).Kind);
