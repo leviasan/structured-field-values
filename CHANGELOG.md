@@ -5,6 +5,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - YYYY-MM-DD
+
+### Added
+- `StructuredFieldParser.ParseList(IEnumerable<string>)` and `StructuredFieldParser.ParseDictionary(IEnumerable<string>)` parse a field that arrived as several field lines. The lines are joined with `", "` as RFC 9651 section 4.2 requires. A `null` literal passed to `ParseList` or `ParseDictionary` now needs a cast, because both overloads accept it.
+
+### Changed
+- `SfItem` throws `ArgumentNullException` for a `null` bare item, and `SfList` and `SfInnerList` throw `ArgumentException` for a `null` member. Previously such a model failed later with `NullReferenceException`.
+- `SfBareDecimal` stores a value that rounds to zero as a positive zero, so it is always serialized as `0.0`.
+
+### Fixed
+- `SfBareDisplayString` throws `ArgumentException` for a string with an unpaired surrogate. Previously the surrogate was silently replaced with U+FFFD (`%ef%bf%bd`) during serialization, although RFC 9651 section 4.1.11 requires the serialization to fail.
+- The conformance test for `must_fail` serialization cases accepts only an `ArgumentException` from the library, not any exception.
+- Documentation: the `FormatException` description of `ParseItem` and `ParseList`, the duplicate key behavior of `SfOrderedMap`, the RFC link of `SfBareDecimal`, and the rounding of `SfBareDate(DateTimeOffset)` (rounds down, not toward zero).
+- The `SfBareDecimal(decimal, MidpointRounding)` constructor now states that only `MidpointRounding.ToEven` conforms to RFC 9651 section 4.1.5. The one is private now.
+
 ## [1.1.0] - 2026-11-25
 
 ### Added
@@ -26,5 +41,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Source Link and symbol package (`.snupkg`) for debugging.
 - Conformance tests based on the [httpwg/structured-field-tests](https://github.com/httpwg/structured-field-tests) suite (included as a git submodule).
 
+[1.2.0]: https://github.com/leviasan/structured-field-values/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/leviasan/structured-field-values/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/leviasan/structured-field-values/releases/tag/v1.0.0

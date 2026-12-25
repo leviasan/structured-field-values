@@ -14,7 +14,7 @@ RFC 9651 adds two types to RFC 8941: **Date** and **Display String**. Both are s
 ## Installation
 
 ```powershell
-dotnet add package Leviasan.StructuredFieldValues --version 1.1.0
+dotnet add package Leviasan.StructuredFieldValues --version 1.2.0
 ```
 
 ## Data model
@@ -65,7 +65,16 @@ SfBareItem units = item.Parameters["units"];
 
 Invalid input throws `FormatException`.
 
-If a field arrives as several header lines, join them with `", "` before parsing, as RFC 9651 section 4.2 requires.
+If a List or Dictionary field arrives as several header lines, pass all the lines. They are joined with `", "` before parsing, as RFC 9651 section 4.2 requires:
+
+```csharp
+// Example-List: 1, 2
+// Example-List: 3
+SfList combined = StructuredFieldParser.ParseList(["1, 2", "3"]); // 1, 2, 3
+SfDictionary merged = StructuredFieldParser.ParseDictionary(["a=1", "b=2"]); // a=1, b=2
+```
+
+The joined value is parsed as a whole, so an empty line among several makes it invalid. An Item cannot be split across lines, so `ParseItem` accepts a single string only.
 
 ### Inspecting values
 
@@ -130,10 +139,13 @@ string? none = StructuredFieldSerializer.SerializeDictionary(empty);
 - A duplicate key overwrites the earlier value but keeps its original position.
 - A `?1` value for a dictionary key or parameter is serialized without `=?1`.
 - Decimals are always serialized with at least one fractional digit (`1.0`).
+- A Decimal that rounds to zero is serialized as `0.0`, never `-0.0`.
+- A Display String must be a valid sequence of Unicode scalar values. A string with an unpaired surrogate throws `ArgumentException`, because it cannot be encoded as UTF-8 (section 4.1.11).
+- An `SfItem` requires a bare item, and an `SfList` or `SfInnerList` must not contain `null` members. Violations throw `ArgumentNullException` or `ArgumentException` when the model is built, not during serialization.
 - Base64 is parsed with or without padding and is always serialized with padding.
 - Parsing is strict: a trailing comma, stray characters, and an unterminated string, inner list or Display String are all errors.
 
 ## Limitations
 
-- Parsing accepts a single string. The library does not read HTTP headers.
+- Parsing accepts field values as strings: a single value, or the values of several lines of one List or Dictionary field. The library does not read HTTP headers.
 - Serialization produces the canonical form, so insignificant whitespace in the source is not preserved.
