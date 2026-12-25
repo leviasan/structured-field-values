@@ -1,3 +1,5 @@
+using System;
+
 namespace Leviasan.StructuredFieldValues
 {
     /// <summary>
@@ -9,11 +11,12 @@ namespace Leviasan.StructuredFieldValues
     /// </remarks>
     /// <param name="value">The bare item value.</param>
     /// <param name="parameters">The item's parameters, or <see langword="null"/> for none.</param>
+    /// <exception cref="ArgumentNullException">The <paramref name="value"/> is <see langword="null"/>.</exception>
     public sealed class SfItem(SfBareItem value, SfParameters? parameters = null) : SfMember(parameters)
     {
         /// <summary>
         /// Gets the bare item value.
         /// </summary>
-        public SfBareItem Value { get; } = value;
+        public SfBareItem Value { get; } = value ?? throw new ArgumentNullException(nameof(value));
     }
 }

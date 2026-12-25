@@ -134,7 +134,7 @@ namespace Leviasan.StructuredFieldValues
 
         /// <summary>
         /// Initializes a new instance of the <see cref="SfBareDecimal"/> class with the specified decimal value. The value is rounded to at most 3 fractional digits
-        /// using round-half-to-even, per <see href="https://www.rfc-editor.org/info/rfc9651/#section-4.1.5">section 4.1.5</see>.
+        /// using round-half-to-even, per <see href="https://www.rfc-editor.org/rfc/rfc9651.html#section-4.1.5">section 4.1.5</see>.
         /// </summary>
         /// <param name="value">The decimal value.</param>
         /// <exception cref="ArgumentOutOfRangeException">The integer component's magnitude exceeds <see cref="MaxDecimalIntegerComponent"/>.</exception>
@@ -143,8 +143,15 @@ namespace Leviasan.StructuredFieldValues
         /// Initializes a new instance of the <see cref="SfBareDecimal"/> class with the specified decimal value and rounding mode.
         /// The value is rounded to at most 3 fractional digits using the specified rounding mode.
         /// </summary>
+        /// <remarks>
+        /// RFC 9651 <see href="https://www.rfc-editor.org/rfc/rfc9651.html#section-4.1.5">section 4.1.5</see> defines only one rounding rule
+        /// for serialization: round to three fractional digits, rounding the final digit to the nearest value, or to the even value if it is equidistant
+        /// (<see cref="MidpointRounding.ToEven"/>). Any other <paramref name="mode"/> is an intentional deviation from the RFC: the stored value,
+        /// and therefore the serialized text, can differ from what a conforming serializer produces for the same input.
+        /// Use <see cref="SfBareDecimal(decimal)"/> when RFC-conformant rounding is required.
+        /// </remarks>
         /// <param name="value">The decimal value.</param>
-        /// <param name="mode">The rounding mode to use.</param>
+        /// <param name="mode">The rounding mode to use. Only <see cref="MidpointRounding.ToEven"/> conforms to RFC 9651.</param>
         /// <exception cref="ArgumentException">The <paramref name="mode"/> is not a valid value of <see cref="MidpointRounding"/>.</exception>
         /// <exception cref="ArgumentOutOfRangeException">The integer component's magnitude exceeds <see cref="MaxDecimalIntegerComponent"/>.</exception>
         public SfBareDecimal(decimal value, MidpointRounding mode)
@@ -154,7 +161,9 @@ namespace Leviasan.StructuredFieldValues
             {
                 throw new ArgumentOutOfRangeException(nameof(value), value, $"sf-decimal's integer component must have a magnitude of at most {MaxDecimalIntegerComponent}");
             }
-            Value = rounded;
+            // A value that rounds to zero is stored as a positive zero, so a negative zero never reaches the serializer:
+            // RFC 9651 section 4.1.5 writes "-" only for a value that is less than (but not equal to) zero.
+            Value = rounded == decimal.Zero ? decimal.Zero : rounded;
         }
 
         /// <summary>
@@ -494,8 +503,12 @@ namespace Leviasan.StructuredFieldValues
             Value = value;
         }
         /// <summary>
-        /// Initializes a new instance of the <see cref="SfBareDate"/> class from <paramref name="value"/> truncating to whole seconds.
+        /// Initializes a new instance of the <see cref="SfBareDate"/> class from <paramref name="value"/> rounding down to whole seconds.
         /// </summary>
+        /// <remarks>
+        /// Fractional seconds are rounded toward negative infinity, not toward zero, as <see cref="DateTimeOffset.ToUnixTimeSeconds"/> does:
+        /// half a second before the Unix epoch (1969-12-31T23:59:59.5Z) becomes <c>-1</c>, not <c>0</c>.
+        /// </remarks>
         /// <param name="value">The date and time value.</param>
         public SfBareDate(DateTimeOffset value) : this(value.ToUnixTimeSeconds()) { }
 
@@ -550,7 +563,7 @@ namespace Leviasan.StructuredFieldValues
         /// <summary>
         /// Explicitly converts a <see cref="DateTimeOffset"/> to an <see cref="SfBareDate"/>.
         /// </summary>
-        /// <param name="value">The date and time; fractional seconds are discarded.</param>
+        /// <param name="value">The date and time; fractional seconds are rounded down (toward negative infinity).</param>
         public static explicit operator SfBareDate(DateTimeOffset value) => new(value);
         /// <summary>
         /// Implicitly converts an <see cref="SfBareDate"/> to its <see cref="long"/> value.
@@ -582,11 +595,28 @@ namespace Leviasan.StructuredFieldValues
         /// <summary>
         /// Initializes a new instance of the <see cref="SfBareDisplayString"/> class with the specified display string value.
         /// </summary>
+        /// <remarks>
+        /// A Display String is a sequence of Unicode scalar values, so a UTF-16 string with an unpaired surrogate is rejected here:
+        /// RFC 9651 <see href="https://www.rfc-editor.org/rfc/rfc9651.html#section-4.1.11">section 4.1.11</see> requires serialization of such a value to fail.
+        /// </remarks>
         /// <param name="value">The display string value.</param>
+        /// <exception cref="ArgumentException">The <paramref name="value"/> contains an unpaired UTF-16 surrogate and cannot be encoded as UTF-8.</exception>
         /// <exception cref="ArgumentNullException">The <paramref name="value"/> is <see langword="null"/>.</exception>
         public SfBareDisplayString(string value)
         {
             ArgumentNullException.ThrowIfNull(value);
+            for (int index = 0; index < value.Length; index++)
+            {
+                char c = value[index];
+                if (char.IsHighSurrogate(c) && index + 1 < value.Length && char.IsLowSurrogate(value[index + 1]))
+                {
+                    index++; // A well-formed surrogate pair: skip its low surrogate
+                }
+                else if (char.IsSurrogate(c))
+                {
+                    throw new ArgumentException($"sf-displaystring contains an unpaired surrogate at index {index}", nameof(value));
+                }
+            }
             Value = value;
         }
 
@@ -632,6 +662,7 @@ namespace Leviasan.StructuredFieldValues
         /// Explicitly converts a <see cref="string"/> to an <see cref="SfBareDisplayString"/>.
         /// </summary>
         /// <param name="value">The string value.</param>
+        /// <exception cref="ArgumentException">The <paramref name="value"/> contains an unpaired UTF-16 surrogate.</exception>
         /// <exception cref="ArgumentNullException">The <paramref name="value"/> is <see langword="null"/>.</exception>
         public static explicit operator SfBareDisplayString(string value) => new(value);
         /// <summary>

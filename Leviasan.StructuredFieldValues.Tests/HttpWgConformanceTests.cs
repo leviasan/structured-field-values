@@ -62,8 +62,10 @@ namespace Leviasan.StructuredFieldValues.Tests
 
             if (mustFail)
             {
+                // The library rejects an invalid value when the model is built, always with an ArgumentException (or a type derived from it).
+                // Any other exception comes from this test's own code, not from the library, and must not count as the expected failure.
                 Exception? failure = Record.Exception(() => SerializeAny(BuildAny(type, test.GetProperty("expected"))));
-                Assert.True(failure is not null, $"[{file}] '{name}': expected serialization to fail");
+                Assert.True(failure is ArgumentException, $"[{file}] '{name}': expected serialization to fail with ArgumentException, got {failure?.GetType().Name ?? "success"}");
                 return;
             }
 

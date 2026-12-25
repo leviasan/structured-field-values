@@ -3,6 +3,7 @@ using System.Buffers;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 
 namespace Leviasan.StructuredFieldValues
@@ -72,12 +73,26 @@ namespace Leviasan.StructuredFieldValues
             }
         }
         /// <summary>
+        /// Parses a field that arrived as several field lines as an RFC 9651 top-level <see cref="SfDictionary"/>.
+        /// </summary>
+        /// <remarks>
+        /// The lines are combined into one value with a comma, as RFC 9651 <see href="https://www.rfc-editor.org/rfc/rfc9651.html#section-4.2">section 4.2</see>
+        /// requires for Lists and Dictionaries, and the result is parsed as a whole. An empty line therefore makes the combined value invalid,
+        /// unless it is the only line. An Item cannot be split across lines, so <see cref="ParseItem(string)"/> has no such overload.
+        /// </remarks>
+        /// <param name="lines">The field line values, in the order they were received.</param>
+        /// <returns>An <see cref="SfDictionary"/> instance parsed from the combined input.</returns>
+        /// <exception cref="ArgumentException">The <paramref name="lines"/> contains a <see langword="null"/> line.</exception>
+        /// <exception cref="ArgumentNullException">The <paramref name="lines"/> is <see langword="null"/>.</exception>
+        /// <exception cref="FormatException">The combined value is not a valid string representation of a structured field dictionary.</exception>
+        public static SfDictionary ParseDictionary(IEnumerable<string> lines) => ParseDictionary(CombineLines(lines));
+        /// <summary>
         /// Parses a string as an RFC 9651 top-level <see cref="SfItem"/>.
         /// </summary>
         /// <param name="value">The string representation of a structured field item.</param>
         /// <returns>An <see cref="SfItem"/> instance parsed from the input.</returns>
         /// <exception cref="ArgumentNullException">The <paramref name="value"/> is <see langword="null"/>.</exception>
-        /// <exception cref="FormatException">The <paramref name="value"/> is not a valid string representation of a structured field dictionary or contains unexpected trailing data after optional whitespace.</exception>
+        /// <exception cref="FormatException">The <paramref name="value"/> is not a valid string representation of a structured field item or contains unexpected trailing data after optional whitespace.</exception>
         public static SfItem ParseItem(string value)
         {
             ArgumentNullException.ThrowIfNull(value);
@@ -93,7 +108,7 @@ namespace Leviasan.StructuredFieldValues
         /// <param name="value">The string representation of a structured field list.</param>
         /// <returns>An <see cref="SfList"/> instance parsed from the input.</returns>
         /// <exception cref="ArgumentNullException">The <paramref name="value"/> is <see langword="null"/>.</exception>
-        /// <exception cref="FormatException">The <paramref name="value"/> is not a valid string representation of a structured field dictionary or contains unexpected trailing data after optional whitespace.</exception>
+        /// <exception cref="FormatException">The <paramref name="value"/> is not a valid string representation of a structured field list or contains unexpected trailing data after optional whitespace.</exception>
         public static SfList ParseList(string value)
         {
             ArgumentNullException.ThrowIfNull(value);
@@ -127,7 +142,45 @@ namespace Leviasan.StructuredFieldValues
                 return new SfList(members);
             }
         }
+        /// <summary>
+        /// Parses a field that arrived as several field lines as an RFC 9651 top-level <see cref="SfList"/>.
+        /// </summary>
+        /// <remarks>
+        /// The lines are combined into one value with a comma, as RFC 9651 <see href="https://www.rfc-editor.org/rfc/rfc9651.html#section-4.2">section 4.2</see>
+        /// requires for Lists and Dictionaries, and the result is parsed as a whole. An empty line therefore makes the combined value invalid,
+        /// unless it is the only line. An Item cannot be split across lines, so <see cref="ParseItem(string)"/> has no such overload.
+        /// </remarks>
+        /// <param name="lines">The field line values, in the order they were received.</param>
+        /// <returns>An <see cref="SfList"/> instance parsed from the combined input.</returns>
+        /// <exception cref="ArgumentException">The <paramref name="lines"/> contains a <see langword="null"/> line.</exception>
+        /// <exception cref="ArgumentNullException">The <paramref name="lines"/> is <see langword="null"/>.</exception>
+        /// <exception cref="FormatException">The combined value is not a valid string representation of a structured field list.</exception>
+        public static SfList ParseList(IEnumerable<string> lines) => ParseList(CombineLines(lines));
+        /// <summary>
+        /// Combines the values of several field lines into a single field value by joining them with a comma and a space,
+        /// per RFC 9651 section <see href="https://www.rfc-editor.org/rfc/rfc9651.html#section-4.2">4.2</see>.
+        /// </summary>
+        /// <param name="lines">The field line values, in the order they were received.</param>
+        /// <returns>The combined field value.</returns>
+        /// <exception cref="ArgumentException">The <paramref name="lines"/> contains a <see langword="null"/> line.</exception>
+        /// <exception cref="ArgumentNullException">The <paramref name="lines"/> is <see langword="null"/>.</exception>
+        private static string CombineLines(IEnumerable<string> lines)
+        {
+            ArgumentNullException.ThrowIfNull(lines);
+            if (lines.Contains(null))
+                throw new ArgumentException("The field lines must not contain a null line", nameof(lines));
 
+            bool first = true;
+            StringBuilder builder = new();
+            foreach (string line in lines)
+            {
+                if (!first)
+                    _ = builder.Append(", ");
+                _ = builder.Append(line);
+                first = false;
+            }
+            return builder.ToString();
+        }
         /// <summary>
         /// Parses a single <see cref="SfBareItem"/> from the input cursor according to RFC 9651 section <see href="https://www.rfc-editor.org/rfc/rfc9651.html#section-4.2.3.1">4.2.3.1</see>.
         /// </summary>
