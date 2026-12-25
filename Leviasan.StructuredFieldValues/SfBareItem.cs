@@ -154,7 +154,7 @@ namespace Leviasan.StructuredFieldValues
         /// <param name="mode">The rounding mode to use. Only <see cref="MidpointRounding.ToEven"/> conforms to RFC 9651.</param>
         /// <exception cref="ArgumentException">The <paramref name="mode"/> is not a valid value of <see cref="MidpointRounding"/>.</exception>
         /// <exception cref="ArgumentOutOfRangeException">The integer component's magnitude exceeds <see cref="MaxDecimalIntegerComponent"/>.</exception>
-        private SfBareDecimal(decimal value, MidpointRounding mode)
+        public SfBareDecimal(decimal value, MidpointRounding mode)
         {
             decimal rounded = Math.Round(value, 3, mode);
             if (Math.Abs(Math.Truncate(rounded)) > MaxDecimalIntegerComponent)

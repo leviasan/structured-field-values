@@ -73,6 +73,7 @@ namespace Leviasan.StructuredFieldValues.Tests
         [Fact]
         public void Decimal_RoundingModeEqualityHash()
         {
+            Assert.Equal(1.003m, new SfBareDecimal(1.0025m, MidpointRounding.AwayFromZero).Value);
             Assert.Equal(1.002m, new SfBareDecimal(1.0025m).Value);
             Assert.Equal(new SfBareDecimal(1.5m), new SfBareDecimal(1.50m));
             Assert.NotEqual(new SfBareDecimal(1.5m), new SfBareDecimal(1.6m));
