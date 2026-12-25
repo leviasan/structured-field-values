@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Xunit;
 
 namespace Leviasan.StructuredFieldValues.Tests
@@ -9,9 +10,63 @@ namespace Leviasan.StructuredFieldValues.Tests
         public void Null_Throws()
         {
             _ = Assert.Throws<ArgumentNullException>(() => StructuredFieldParser.ParseItem(null!));
-            _ = Assert.Throws<ArgumentNullException>(() => StructuredFieldParser.ParseList(null!));
-            _ = Assert.Throws<ArgumentNullException>(() => StructuredFieldParser.ParseDictionary(null!));
+            _ = Assert.Throws<ArgumentNullException>(() => StructuredFieldParser.ParseList((string)null!));
+            _ = Assert.Throws<ArgumentNullException>(() => StructuredFieldParser.ParseDictionary((string)null!));
+            _ = Assert.Throws<ArgumentNullException>(() => StructuredFieldParser.ParseList((IEnumerable<string>)null!));
+            _ = Assert.Throws<ArgumentNullException>(() => StructuredFieldParser.ParseDictionary((IEnumerable<string>)null!));
         }
+
+        [Fact]
+        public void List_MultipleLines_AreCombinedWithComma()
+        {
+            SfList list = StructuredFieldParser.ParseList(["1, 2", "(a b);p", "\"c\""]);
+            Assert.Equal("1, 2, (a b);p, \"c\"", StructuredFieldSerializer.SerializeList(list));
+            Assert.Equal(4, list.Count);
+
+            Assert.Equal("1", StructuredFieldSerializer.SerializeList(StructuredFieldParser.ParseList(new List<string> { "1" })));
+            Assert.Empty(StructuredFieldParser.ParseList(Array.Empty<string>()));
+            Assert.Empty(StructuredFieldParser.ParseList([""]));
+            Assert.Empty(StructuredFieldParser.ParseList(["  "]));
+        }
+
+        [Fact]
+        public void Dictionary_MultipleLines_AreCombinedWithComma()
+        {
+            SfDictionary dict = StructuredFieldParser.ParseDictionary(["a=1, b", "c=(1 2)", "a=3"]);
+            Assert.Equal("a=3, b, c=(1 2)", StructuredFieldSerializer.SerializeDictionary(dict));
+
+            Assert.Empty(StructuredFieldParser.ParseDictionary(Array.Empty<string>()));
+            Assert.Empty(StructuredFieldParser.ParseDictionary([""]));
+        }
+
+        [Fact]
+        public void MultipleLines_Invalid_Throw()
+        {
+            _ = Assert.Throws<FormatException>(() => StructuredFieldParser.ParseList(["1", ""]));
+            _ = Assert.Throws<FormatException>(() => StructuredFieldParser.ParseList(["", "1"]));
+            _ = Assert.Throws<FormatException>(() => StructuredFieldParser.ParseList(["1,", "2"]));
+            _ = Assert.Throws<FormatException>(() => StructuredFieldParser.ParseList(["(1", "2)"]));
+            _ = Assert.Throws<FormatException>(() => StructuredFieldParser.ParseDictionary(["a=1", ""]));
+            _ = Assert.Throws<FormatException>(() => StructuredFieldParser.ParseDictionary(["a=", "1"]));
+
+            Assert.Equal("lines", Assert.Throws<ArgumentException>(() => StructuredFieldParser.ParseList(["1", null!])).ParamName);
+            Assert.Equal("lines", Assert.Throws<ArgumentException>(() => StructuredFieldParser.ParseDictionary([null!])).ParamName);
+        }
+
+        [Theory]
+        [InlineData("-0.0")]
+        [InlineData("-0.00")]
+        [InlineData("-0.000")]
+        public void Item_NegativeZeroDecimal_SerializesWithoutSign(string input)
+        {
+            SfItem item = StructuredFieldParser.ParseItem(input);
+            Assert.False(decimal.IsNegative(Assert.IsType<SfBareDecimal>(item.Value).Value));
+            Assert.Equal("0.0", StructuredFieldSerializer.SerializeItem(item));
+        }
+
+        [Fact]
+        public void Item_NegativeZeroInteger_SerializesWithoutSign()
+            => Assert.Equal("0", StructuredFieldSerializer.SerializeItem(StructuredFieldParser.ParseItem("-0")));
 
         [Theory]
         [InlineData("42", 42L)]
