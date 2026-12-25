@@ -92,6 +92,14 @@ namespace Leviasan.StructuredFieldValues.Tests
         }
 
         [Fact]
+        public void DisplayString_UnpairedSurrogate_CannotBeSerialized()
+        {
+            string value = "a" + (char)0xD800 + "b";
+            _ = Assert.Throws<ArgumentException>(() => StructuredFieldSerializer.SerializeItem(new SfBareDisplayString(value)));
+            _ = Assert.Throws<ArgumentException>(() => new SfParameters([new("p", new SfBareDisplayString(value))]));
+        }
+
+        [Fact]
         public void Serializer_UnknownMember_Throws()
         {
             SfList list = new([new UnknownMember()]);

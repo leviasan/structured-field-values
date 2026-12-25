@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 
 namespace Leviasan.StructuredFieldValues
 {
@@ -22,9 +23,13 @@ namespace Leviasan.StructuredFieldValues
         /// </summary>
         /// <param name="items">The list's items.</param>
         /// <param name="parameters">The inner list's parameters, or <see langword="null"/> for none.</param>
+        /// <exception cref="ArgumentException">The <paramref name="items"/> parameter contains a <see langword="null"/> item.</exception>
+        /// <exception cref="ArgumentNullException">The <paramref name="items"/> parameter is <see langword="null"/>.</exception>
         public SfInnerList(IEnumerable<SfItem> items, SfParameters? parameters = null) : base(parameters)
         {
             ArgumentNullException.ThrowIfNull(items);
+            if (items.Contains(null))
+                throw new ArgumentException("The list must not contain a null member", nameof(items));
             _items = [.. items];
         }
 

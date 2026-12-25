@@ -20,7 +20,7 @@ namespace Leviasan.StructuredFieldValues
 
         /// <summary>
         /// Initializes a new instance of <see cref="SfOrderedMap{TValue}"/> from the specified members.
-        /// If a key appears more than once, the later occurrence's value wins and its position is kept,
+        /// If a key appears more than once, the member stays at the position of the key's first occurrence and takes the value of its last occurrence,
         /// per <see href="https://www.rfc-editor.org/rfc/rfc9651.html#section-4.2.3.2">member overwrite semantics</see>.
         /// </summary>
         /// <param name="members">The ordered key/value members.</param>

@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 
 namespace Leviasan.StructuredFieldValues
 {
@@ -26,10 +27,13 @@ namespace Leviasan.StructuredFieldValues
         /// Initializes a new instance of <see cref="SfList"/> class from the specified members.
         /// </summary>
         /// <param name="members">The list's members.</param>
+        /// <exception cref="ArgumentException">The <paramref name="members"/> parameter contains a <see langword="null"/> member.</exception>
         /// <exception cref="ArgumentNullException">The <paramref name="members"/> parameter is <see langword="null"/>.</exception>
         public SfList(IEnumerable<SfMember> members)
         {
             ArgumentNullException.ThrowIfNull(members);
+            if (members.Contains(null))
+                throw new ArgumentException("The list must not contain a null member", nameof(members));
             _members = [.. members];
         }
 

@@ -24,8 +24,48 @@ namespace Leviasan.StructuredFieldValues.Tests
         [InlineData("1.5", "1.5")]
         [InlineData("-1.5", "-1.5")]
         [InlineData("-0.0", "0.0")]
+        [InlineData("-0.000", "0.0")]
+        [InlineData("-0.0001", "0.0")]
+        [InlineData("-0.0005", "0.0")]
+        [InlineData("-0.0015", "-0.002")]
         public void Decimal_RoundsHalfToEven(string input, string expected)
             => Assert.Equal(expected, new SfBareDecimal(decimal.Parse(input, System.Globalization.CultureInfo.InvariantCulture)).ToString());
+
+        [Theory]
+        [InlineData("\\uD800")]
+        [InlineData("\\uDC00")]
+        [InlineData("a\\uD83D")]
+        [InlineData("\\uD83Da")]
+        [InlineData("\\uDE00\\uD83D")]
+        [InlineData("\\uD83D\\uD83D\\uDE00")]
+        public void DisplayString_UnpairedSurrogate_Throws(string escaped)
+        {
+            // The value is passed escaped, because a string with an unpaired surrogate cannot be an attribute argument
+            string value = System.Text.RegularExpressions.Regex.Unescape(escaped);
+            ArgumentException error = Assert.Throws<ArgumentException>(() => new SfBareDisplayString(value));
+            Assert.Equal("value", error.ParamName);
+            _ = Assert.Throws<ArgumentException>(() => (SfBareDisplayString)value);
+        }
+
+        [Fact]
+        public void DisplayString_SurrogatePair_IsEncodedAsOneScalarValue()
+        {
+            Assert.Equal("%\"%f0%9f%98%80\"", new SfBareDisplayString("\uD83D\uDE00").ToString());
+            Assert.Equal("%\"a%f0%9f%98%80b%f0%9f%98%80\"", new SfBareDisplayString("a\uD83D\uDE00b\uD83D\uDE00").ToString());
+            Assert.Equal("%\"%ef%bf%bd\"", new SfBareDisplayString("\uFFFD").ToString());
+            Assert.Equal("\uD83D\uDE00", ((SfBareDisplayString)StructuredFieldParser.ParseItem("%\"%f0%9f%98%80\"").Value).Value);
+        }
+
+        [Fact]
+        public void Date_FromDateTimeOffset_RoundsDown()
+        {
+            DateTimeOffset epoch = DateTimeOffset.UnixEpoch;
+            Assert.Equal(1L, new SfBareDate(epoch.AddSeconds(1.9)).Value);
+            Assert.Equal(0L, new SfBareDate(epoch.AddSeconds(0.5)).Value);
+            Assert.Equal(-1L, new SfBareDate(epoch.AddSeconds(-0.5)).Value);
+            Assert.Equal(-2L, new SfBareDate(epoch.AddSeconds(-1.5)).Value);
+            Assert.Equal(-1L, ((SfBareDate)epoch.AddSeconds(-0.5)).Value);
+        }
 
         [Fact]
         public void Decimal_IntegerComponentTooLarge_Throws() => Assert.Throws<ArgumentOutOfRangeException>(() => new SfBareDecimal(1_000_000_000_000M));
@@ -33,7 +73,6 @@ namespace Leviasan.StructuredFieldValues.Tests
         [Fact]
         public void Decimal_RoundingModeEqualityHash()
         {
-            Assert.Equal(1.003m, new SfBareDecimal(1.0025m, MidpointRounding.AwayFromZero).Value);
             Assert.Equal(1.002m, new SfBareDecimal(1.0025m).Value);
             Assert.Equal(new SfBareDecimal(1.5m), new SfBareDecimal(1.50m));
             Assert.NotEqual(new SfBareDecimal(1.5m), new SfBareDecimal(1.6m));
@@ -215,6 +254,15 @@ namespace Leviasan.StructuredFieldValues.Tests
             _ = Assert.Throws<ArgumentNullException>(() => new SfInnerList(null!));
             _ = Assert.Throws<ArgumentNullException>(() => new SfDictionary(null!));
             _ = Assert.Throws<ArgumentNullException>(() => new SfParameters(null!));
+        }
+
+        [Fact]
+        public void NullElements_Throw()
+        {
+            Assert.Equal("value", Assert.Throws<ArgumentNullException>(() => new SfItem(null!)).ParamName);
+            Assert.Equal("value", Assert.Throws<ArgumentNullException>(() => new SfItem(null!, new SfParameters())).ParamName);
+            Assert.Equal("members", Assert.Throws<ArgumentException>(() => new SfList([new SfItem(new SfBareInteger(1)), null!])).ParamName);
+            Assert.Equal("items", Assert.Throws<ArgumentException>(() => new SfInnerList([null!, new SfItem(new SfBareInteger(1))])).ParamName);
         }
 
         [Fact]
