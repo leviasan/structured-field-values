@@ -1,5 +1,9 @@
 # Leviasan.StructuredFieldValues
 
+[![NuGet](https://img.shields.io/nuget/v/Leviasan.StructuredFieldValues.svg)](https://www.nuget.org/packages/Leviasan.StructuredFieldValues)
+[![Downloads](https://img.shields.io/nuget/dt/Leviasan.StructuredFieldValues.svg)](https://www.nuget.org/packages/Leviasan.StructuredFieldValues)
+[![RFC 9651](https://img.shields.io/badge/RFC-9651-blue.svg)](https://www.rfc-editor.org/rfc/rfc9651.html)
+
 Parser and serializer for **HTTP Structured Field Values** — a typed, unambiguous format for HTTP header and trailer values.
 
 ## Implemented specifications
