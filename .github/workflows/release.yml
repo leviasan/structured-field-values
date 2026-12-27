@@ -46,7 +46,7 @@ jobs:
         run: dotnet test structured-field-values.slnx --configuration Release --no-build
 
       - name: pack
-        run: dotnet pack Leviasan.StructuredFieldValues/Leviasan.StructuredFieldValues.csproj --configuration Release --no-build --output ./artifacts
+        run: dotnet pack "${{ steps.package.outputs.project }}" --configuration Release --no-build --output ./artifacts
 
       - name: nuget login (Trusted Publishing)
         uses: NuGet/login@v1
